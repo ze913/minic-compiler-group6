@@ -1,0 +1,65 @@
+mini-C 词法分析演示：examples/demo.minic 的单词符号流（Token 流样例）
+由 src.lexgen 生成（规则文件 rules/minic.lex）
+
+type     lexeme       value  line col
+----------------------------------------------
+DELIM    '{'                 4    1
+KEYWORD  'int'               5    5
+IDENT    'a'                 5    9
+DELIM    ';'                 5    10
+KEYWORD  'int'               6    5
+IDENT    'b'                 6    9
+OP       '='                 6    11
+NUMBER   '3'          3      6    13
+DELIM    ';'                 6    14
+IDENT    'a'                 7    5
+OP       '='                 7    7
+NUMBER   '10'         10     7    9
+DELIM    ';'                 7    11
+KEYWORD  'if'                8    5
+DELIM    '('                 8    8
+IDENT    'a'                 8    9
+OP       '>'                 8    11
+IDENT    'b'                 8    13
+DELIM    ')'                 8    14
+KEYWORD  'write'             9    9
+DELIM    '('                 9    14
+IDENT    'a'                 9    15
+DELIM    ')'                 9    16
+DELIM    ';'                 9    17
+KEYWORD  'else'              10   5
+KEYWORD  'write'             11   9
+DELIM    '('                 11   14
+IDENT    'b'                 11   15
+DELIM    ')'                 11   16
+DELIM    ';'                 11   17
+KEYWORD  'while'             12   5
+DELIM    '('                 12   11
+IDENT    'a'                 12   12
+OP       '>'                 12   14
+NUMBER   '0'          0      12   16
+DELIM    ')'                 12   17
+DELIM    '{'                 13   5
+IDENT    'a'                 14   9
+OP       '='                 14   11
+IDENT    'a'                 14   13
+OP       '-'                 14   15
+NUMBER   '1'          1      14   17
+DELIM    ';'                 14   18
+DELIM    '}'                 15   5
+KEYWORD  'read'              16   5
+DELIM    '('                 16   9
+IDENT    'b'                 16   10
+DELIM    ')'                 16   11
+DELIM    ';'                 16   12
+KEYWORD  'write'             17   5
+DELIM    '('                 17   10
+IDENT    'a'                 17   11
+OP       '+'                 17   13
+IDENT    'b'                 17   15
+OP       '*'                 17   17
+NUMBER   '2'          2      17   19
+DELIM    ')'                 17   20
+DELIM    ';'                 17   21
+DELIM    '}'                 18   1
+EOF      ''                  19   1
