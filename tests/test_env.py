@@ -18,9 +18,7 @@ def test_jit_smoke():
     result = builder.add(func.args[0], func.args[1])
     builder.ret(result)
 
-    binding.initialize()
-    binding.initialize_native_target()
-    binding.initialize_native_asmprinter()
+    # 新版 llvmlite 自动完成 LLVM 初始化，无需显式调用 initialize()
     target = binding.Target.from_default_triple()
     target_machine = target.create_target_machine()
     mod = binding.parse_assembly(str(module))
