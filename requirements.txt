@@ -1,0 +1,2 @@
+llvmlite>=0.43
+pytest>=8.0
