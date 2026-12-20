@@ -10,8 +10,6 @@
 算法级 API（本模块测试与答辩演示用）：
     parse_regex / regex_to_nfa / nfa_to_dfa / minimize_dfa
     NFA / DFA / union_nfas / nfa_to_dot / dfa_to_dot
-
-（A1/A2 已落地；本阶段追加 A3/A4，驱动与可视化随后续 PR 追加。）
 """
 from .regex import (
     parse_regex, RegexError,
@@ -20,10 +18,15 @@ from .regex import (
 from .nfa import NFA, regex_to_nfa, union_nfas
 from .dfa import DFA, nfa_to_dfa
 from .minimize import minimize_dfa
+from .driver import Token, LexError, Rule, Lexer, VALID_TYPES
+from .lexfile import parse_lex_file
+from .visualize import nfa_to_dot, dfa_to_dot
 
 __all__ = [
     "parse_regex", "RegexError",
     "Char", "CharClass", "Empty", "Concat", "Alt", "Star", "Plus", "Optional",
     "NFA", "regex_to_nfa", "union_nfas",
     "DFA", "nfa_to_dfa", "minimize_dfa",
+    "Token", "LexError", "Rule", "Lexer", "VALID_TYPES",
+    "parse_lex_file", "nfa_to_dot", "dfa_to_dot",
 ]

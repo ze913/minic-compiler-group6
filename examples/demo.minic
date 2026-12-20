@@ -1,0 +1,18 @@
+// mini-C 演示程序：词法分析模块交付物（答辩第 1 屏：Token 流样例）
+// 覆盖关键字、标识符、整型常数、运算符、界符、注释与空白
+
+{
+    int a;
+    int b = 3;
+    a = 10;
+    if (a > b)
+        write(a);
+    else
+        write(b);
+    while (a > 0)
+    {
+        a = a - 1;
+    }
+    read(b);
+    write(a + b * 2);
+}
