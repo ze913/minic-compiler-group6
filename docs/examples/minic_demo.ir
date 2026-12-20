@@ -1,0 +1,61 @@
+; ModuleID = '<string>'
+source_filename = "<string>"
+target triple = "unknown-unknown-unknown"
+
+@fmt.read = internal constant [3 x i8] c"%d\00"
+@fmt.write = internal constant [4 x i8] c"%d\0A\00"
+
+define i32 @main() {
+entry:
+  %n.addr = alloca i32, align 4
+  %s.addr = alloca i32, align 4
+  br label %start
+
+start:                                            ; preds = %entry
+  store i32 0, i32* %s.addr, align 4
+  %.3 = getelementptr inbounds [3 x i8], [3 x i8]* @fmt.read, i32 0, i32 0
+  %.4 = call i32 (i8*, ...) @scanf(i8* %.3, i32* %n.addr)
+  br label %while.cond.0
+
+while.cond.0:                                     ; preds = %while.body.1, %start
+  %.6 = load i32, i32* %n.addr, align 4
+  %.7 = icmp sgt i32 %.6, 0
+  %.8 = zext i1 %.7 to i32
+  %.9 = icmp ne i32 %.8, 0
+  br i1 %.9, label %while.body.1, label %while.exit.2
+
+while.body.1:                                     ; preds = %while.cond.0
+  %.11 = load i32, i32* %s.addr, align 4
+  %.12 = load i32, i32* %n.addr, align 4
+  %.13 = add i32 %.11, %.12
+  store i32 %.13, i32* %s.addr, align 4
+  %.15 = load i32, i32* %n.addr, align 4
+  %.16 = sub i32 %.15, 1
+  store i32 %.16, i32* %n.addr, align 4
+  br label %while.cond.0
+
+while.exit.2:                                     ; preds = %while.cond.0
+  %.19 = load i32, i32* %s.addr, align 4
+  %.20 = icmp sgt i32 %.19, 0
+  %.21 = zext i1 %.20 to i32
+  %.22 = icmp ne i32 %.21, 0
+  br i1 %.22, label %if.then.3, label %if.else.4
+
+if.then.3:                                        ; preds = %while.exit.2
+  %.24 = load i32, i32* %s.addr, align 4
+  %.25 = getelementptr inbounds [4 x i8], [4 x i8]* @fmt.write, i32 0, i32 0
+  %.26 = call i32 (i8*, ...) @printf(i8* %.25, i32 %.24)
+  br label %if.end.5
+
+if.else.4:                                        ; preds = %while.exit.2
+  %.28 = getelementptr inbounds [4 x i8], [4 x i8]* @fmt.write, i32 0, i32 0
+  %.29 = call i32 (i8*, ...) @printf(i8* %.28, i32 0)
+  br label %if.end.5
+
+if.end.5:                                         ; preds = %if.else.4, %if.then.3
+  ret i32 0
+}
+
+declare i32 @scanf(i8*, ...)
+
+declare i32 @printf(i8*, ...)
