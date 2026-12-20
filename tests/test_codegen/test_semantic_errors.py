@@ -305,11 +305,14 @@ def _all_node_kinds_valid_program() -> list[dict]:
     ]
 
 
-def test_semantic_analysis_accepts_valid_full_ast_before_translation_is_complete() -> None:
+def test_semantic_analysis_and_codegen_accept_valid_full_ast() -> None:
     program = _all_node_kinds_valid_program()
 
-    # 语义检查本身已经覆盖全部节点；IR 翻译仍按 #19 的进度逐步接入。
     assert analyze_program(program) is None
+    # #19 接入全量翻译后，这份覆盖全部节点的合法程序也应生成合法模块。
+    module = generate_ir(program)
+    assert isinstance(module, binding.ModuleRef)
+    assert module.verify() is None
 
 
 @pytest.mark.parametrize(
@@ -366,10 +369,10 @@ def test_semantic_analysis_accepts_valid_full_ast_before_translation_is_complete
         ),
     ],
 )
-def test_undeclared_is_checked_in_constructs_not_yet_translated(
+def test_undeclared_is_checked_in_all_control_flow_and_expression_constructs(
     program: list[dict], expected: str
 ) -> None:
-    # 即使 IR 翻译尚不支持这些构造，公开入口也不能漏报其中的语义错误。
+    # 公开入口先做语义检查，所有这些构造中的未声明引用都要被报告。
     error = _error_of(program)
     assert str(error) == expected
 
