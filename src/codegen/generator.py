@@ -1,7 +1,7 @@
-"""mini-C AST → LLVM IR：C1 的变量/作用域纵切片。
+"""mini-C AST → LLVM IR：C1 的变量/作用域纵切片，以及 C2 的语义入口。
 
-对应 Issue #17。当前只实现“变量声明 + 复合语句作用域”，并提供后续
-#19 全量翻译所需的最小入口：
+对应 Issue #17、#18。IR 部分目前只实现“变量声明 + 复合语句作用域”，
+并提供后续 #19 全量翻译所需的最小入口：
 
     * ``Program`` 是一个语句列表，全部代码生成到零参数 ``i32 @main()``；
     * 支持 ``VarDecl`` / ``Compound``，以及初始化表达式所需的 ``Num``、``Id``；
@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from llvmlite import binding, ir
 
+from .semantic import analyze_program
 from .symbols import SymbolTable
 
 
@@ -40,7 +41,7 @@ class IRGenerator:
     def __init__(self) -> None:
         self.module = ir.Module(name="miniC")
         self.i32 = ir.IntType(32)
-        self.symbols = SymbolTable()
+        self.symbols: SymbolTable[ir.AllocaInstr] = SymbolTable()
 
         self.main = ir.Function(
             self.module,
@@ -120,13 +121,18 @@ class IRGenerator:
 
 
 def generate_ir(ast: list[dict]) -> binding.ModuleRef:
-    """C 的公开入口：AST → 已通过 LLVM 验证的模块。
+    """C 的公开入口：AST → 语义检查 → 已通过 LLVM 验证的模块。
 
     每次调用都新建独立的 ``IRGenerator``，因此模块、符号表、变量槽和
     块名计数器不在两次编译之间共享。返回的 ``ModuleRef`` 的文本表示
     ``str(mod)`` 是纯 LLVM IR，D 可以保存它作为未优化 IR 或再做优化。
+
+    若 AST 含未声明变量或同作用域重复声明，在产生 IR 前按源码顺序抛出
+    首个 :class:`SemanticError`。尚未实现的语句/表达式的合法程序，在语义
+    检查通过后仍会以 ``NotImplementedError`` 表示 #19 的翻译还没接入。
     """
 
+    analyze_program(ast)
     raw_module = IRGenerator().generate(ast)
     module_ref = binding.parse_assembly(str(raw_module))
     module_ref.verify()

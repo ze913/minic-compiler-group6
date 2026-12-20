@@ -1,11 +1,14 @@
-"""符号表：按词法作用域分层的“变量名 → LLVM 栈槽指针”映射。
+"""符号表：按词法作用域分层的“变量名 → 绑定值”映射。
 
-对应 Issue #17（C1 符号表）。
+对应 Issue #17（C1 符号表）；#18 的语义检查复用同一作用域规则。
 
 为什么要用栈：
     mini-C 允许在内层块里再次声明外层已有的变量名。查找时必须先找到
     最内层的声明；退出内层块后，这个名字又应当指向外层的声明。
     因此每个 ``Compound`` 使用独立的一层字典，进入压栈、退出弹栈。
+
+代码生成时绑定的是 llvmlite alloca 指针；语义检查时只需要判断名字
+是否存在，可绑定 ``None``。两侧共用这个栈，保证作用域规则一致。
 
 本类只负责“保存和查找指针”这一基础操作：
     * 重名/未找到时抛出内部符号表异常，由 #18 的语义检查转换为
@@ -17,8 +20,11 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import Generic, TypeVar
 
 from llvmlite import ir
+
+BoundValue = TypeVar("BoundValue")
 
 
 class SymbolTableError(Exception):
@@ -45,7 +51,7 @@ class ScopeUnderflowError(SymbolTableError):
     """试图弹出程序最外层的基准作用域。"""
 
 
-class SymbolTable:
+class SymbolTable(Generic[BoundValue]):
     """词法作用域的符号栈。
 
     初始化时已有一个基准作用域，对应整棵 ``Program``（顶层语句不在
@@ -54,7 +60,7 @@ class SymbolTable:
 
     def __init__(self) -> None:
         # 每一层只保存当前块直接声明的名字；同名内层变量位于更靠后的字典。
-        self._scopes: list[dict[str, ir.AllocaInstr]] = [{}]
+        self._scopes: list[dict[str, BoundValue]] = [{}]
 
     @property
     def depth(self) -> int:
@@ -90,20 +96,21 @@ class SymbolTable:
         finally:
             self.leave_scope()
 
-    def declare(self, name: str, pointer: ir.AllocaInstr) -> None:
-        """在当前最内层作用域登记 ``name -> pointer``。
+    def declare(self, name: str, value: BoundValue) -> None:
+        """在当前最内层作用域登记 ``name -> value``。
 
         只检查当前层：即使外层同名，本层也允许声明并得到一条独立绑定。
         重复声明时保持原绑定不变，由调用方决定如何报告源码位置。
+        代码生成传入 alloca 指针；语义检查传入 ``None`` 作为占位。
         """
 
         current = self._scopes[-1]
         if name in current:
             raise DuplicateSymbolError(name)
-        current[name] = pointer
+        current[name] = value
 
-    def lookup(self, name: str) -> ir.AllocaInstr:
-        """从最内层向外查找变量，返回对应栈槽的 LLVM 指针。"""
+    def lookup(self, name: str) -> BoundValue:
+        """从最内层向外查找并返回该名字绑定的值。"""
 
         for scope in reversed(self._scopes):
             if name in scope:
