@@ -11,16 +11,19 @@
     parse_regex / regex_to_nfa / nfa_to_dfa / minimize_dfa
     NFA / DFA / union_nfas / nfa_to_dot / dfa_to_dot
 
-（本 PR 先落地 A1/A2：正则解析与 Thompson 构造；其余导出随后续 PR 追加。）
+（A1/A2 已落地；本阶段追加 A3/A4，驱动与可视化随后续 PR 追加。）
 """
 from .regex import (
     parse_regex, RegexError,
     Char, CharClass, Empty, Concat, Alt, Star, Plus, Optional,
 )
 from .nfa import NFA, regex_to_nfa, union_nfas
+from .dfa import DFA, nfa_to_dfa
+from .minimize import minimize_dfa
 
 __all__ = [
     "parse_regex", "RegexError",
     "Char", "CharClass", "Empty", "Concat", "Alt", "Star", "Plus", "Optional",
     "NFA", "regex_to_nfa", "union_nfas",
+    "DFA", "nfa_to_dfa", "minimize_dfa",
 ]
