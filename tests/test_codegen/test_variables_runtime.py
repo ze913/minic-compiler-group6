@@ -88,3 +88,34 @@ def test_block_local_reused_in_loop_is_initialized_afresh_each_iteration() -> No
 
     # x 的槽只有一个，但每次进入块都重新 store 5，再分别加 0、1、2。
     assert run_program(program) == (0, "5\n6\n7\n3\n")
+
+
+def test_declarations_without_initializer_default_to_zero_and_are_usable() -> None:
+    program = [
+        _decl("a"),
+        _decl("b"),
+        _write(_id("a")),
+        _write(_id("b")),
+        _write(A.binary("+", _id("a"), _id("b"))),
+    ]
+
+    assert run_program(program) == (0, "0\n0\n0\n")
+
+
+def test_uninitialized_declaration_in_loop_is_zeroed_each_iteration() -> None:
+    body = A.compound(
+        [
+            _decl("x"),          # 每次进入块都应重新初始化为 0
+            _write(_id("x")),    # 0
+            _assign("x", A.binary("+", _id("x"), A.num(5))),
+            _assign("i", A.binary("+", _id("i"), A.num(1))),
+        ]
+    )
+    program = [
+        _decl("i", A.num(0)),
+        A.while_stmt(A.rel("<", _id("i"), A.num(3)), [body]),
+        _write(_id("i")),
+    ]
+
+    # 若只在入口块分配而忘记 store 0，后续迭代会读到上一轮留下的 5。
+    assert run_program(program) == (0, "0\n0\n0\n3\n")

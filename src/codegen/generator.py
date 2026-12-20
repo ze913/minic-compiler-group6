@@ -6,7 +6,8 @@
 变量表示：采用 **alloca + load/store，不手写 phi**。
     * 每个变量声明在 ``main`` 入口块（entry）分配一个 ``i32`` 栈槽；
     * 符号表记录“变量名 → 该 alloca 指针”，同名遮蔽对应不同栈槽；
-    * 声明处按需求值并用 store 写槽，Id 用 load 读槽，赋值用 store 写槽；
+    * 声明处按需求值并用 store 写槽（无初值声明按团队口径 store 0），
+      Id 用 load 读槽，赋值用 store 写槽；
     * 入口块的 alloca 便于 D 后续用 mem2reg 等 pass 提升，本模块自身不优化。
 
 表达式结果统一为 i32：
@@ -131,15 +132,19 @@ class IRGenerator:
             self._emit_statements(node["stmts"])
 
     def _emit_var_decl(self, node: dict) -> None:
-        """创建独立入口栈槽，在当前作用域登记，然后按需执行初始化。"""
+        """创建独立入口栈槽，登记到当前作用域并完成初始化。
+
+        ``init is None``（源码 ``int x;``）按团队确认的 #36 口径统一
+        ``store i32 0``；有初始化表达式时只存表达式的结果，不重复清零。
+        """
 
         name = node["name"]
         slot = self.entry_builder.alloca(self.i32, name=f"{name}.addr")
         # declare 只检查当前层；外层同名绑定留在更低层，不受影响。
         self.symbols.declare(name, slot)
         init = node.get("init")
-        if init is not None:
-            self.builder.store(self._emit_expr(init), slot)
+        value = self._const(0) if init is None else self._emit_expr(init)
+        self.builder.store(value, slot)
 
     def _emit_assign(self, node: dict) -> None:
         slot = self.symbols.lookup(node["name"])

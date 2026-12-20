@@ -89,11 +89,13 @@ def test_nested_same_name_declarations_get_distinct_entry_slots_and_uses_resolve
     )
 
 
-def test_declaration_without_initializer_allocates_slot_without_storing() -> None:
+def test_declaration_without_initializer_allocates_slot_and_defaults_to_zero() -> None:
     text = str(generate_ir([A.var_decl("x", None, 1, 5)]))
 
-    assert _allocas(text) == ["%x.addr"]
-    assert "store i32" not in text
+    slots = _allocas(text)
+    assert slots == ["%x.addr"]
+    # #36 确认的统一口径：无初值声明也必须确定性初始化为 0。
+    assert f"store i32 0, i32* {slots[0]}" in text
 
 
 def test_allocas_are_in_main_entry_not_in_nested_runtime_blocks() -> None:

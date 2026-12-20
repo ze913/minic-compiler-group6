@@ -3,7 +3,8 @@
 本目录保留答辩第 3 屏“LLVM IR 输出”的现成材料：
 
 - `minic_demo.c`：演示源程序，覆盖变量声明（含无初值、带初值）、赋值、
-  `read`、`while`、`if/else`、`write`。
+  `read`、`while`、`if/else`、`write`。按团队 #36 口径，无初值的
+  `int n;` 在 IR 中先初始化为 `0`，随后由 `read(n)` 写入输入值。
 - `minic_demo.ir`：该程序经 `src.codegen.generate_ir` 得到的**优化前**原始
   LLVM IR 文本，不是手写或手工修改的快照。
 
