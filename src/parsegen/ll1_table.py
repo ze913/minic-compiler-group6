@@ -8,7 +8,7 @@
 填表规则（课件 4.5.6）：
     对产生式 A -> α
       · a ∈ FIRST(α)        ⇒ M[A][a] = A->α
-      · ε ∈ FIRST(α)        ⇒ 对每个 b ∈ FOLLOW(A)，M[A][b] = A->ε
+      · ε ∈ FIRST(α)        ⇒ 对每个 b ∈ FOLLOW(A)，M[A][b] = A->α
     同一格被填两次就是冲突（多重定义）。
 
 关于悬挂 else 的冲突（重点，读代码先看这段）：
@@ -105,20 +105,21 @@ def build_ll1_table(
     }
     resolved: list[ResolvedConflict] = []
 
-    # 先填所有非 ε 产生式，再填 ε 产生式。
+    # 先按 FIRST 填显式终结符，再为可空右部按 FOLLOW 填表。
     # 顺序很重要：保证"显式 vs ε"冲突时显式候选已经占格，
     # ε 候选要么跳过要么被消解，不会反过来把显式候选顶掉。
-    epsilon_prods: list[Production] = []
+    nullable_prods: list[Production] = []
     for p in grammar.productions:
-        if not p.rhs:
-            epsilon_prods.append(p)
-            continue
-        for a in ff.first_of_seq(p.rhs):
+        first = ff.first_of_seq(p.rhs)
+        # 非空右部也可能间接推出 ε，例如 Program -> StatementList。
+        if EPS in first:
+            nullable_prods.append(p)
+        for a in first:
             if a is EPS:
                 continue
             _fill(table, p.lhs, a, p, prefer_explicit, resolved)
 
-    for p in epsilon_prods:
+    for p in nullable_prods:
         for b in ff.follow[p.lhs]:
             if b is EPS:
                 continue
