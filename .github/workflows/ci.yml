@@ -5,7 +5,7 @@ on:
   pull_request:
 
 jobs:
-  test:
+  platform_tests:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -28,3 +28,16 @@ jobs:
 
       - name: Run tests
         run: pytest -v
+
+  test:
+    name: test
+    needs: platform_tests
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check platform test results
+        env:
+          PLATFORM_RESULT: ${{ needs.platform_tests.result }}
+        run: |
+          echo "Platform tests: $PLATFORM_RESULT"
+          test "$PLATFORM_RESULT" = "success"
