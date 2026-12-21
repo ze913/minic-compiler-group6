@@ -17,7 +17,24 @@ from pathlib import Path
 # 内部表示用「空元组 ()」，比存一个 "eps" 符号干净：
 # 算法里判断"这条产生式右部为空"直接 len(rhs) == 0，不需要特判符号名。
 # 但文件里必须显式写 eps（或 ε），不允许留空，避免 "A -> | b" 这种歧义写法。
+EPSILON_MARKER = "eps"
 EPSILON_MARKERS = {"eps", "ε"}
+
+
+def fresh_name(base: str, taken: set[str]) -> str:
+    """生成一个不与已有符号冲突的新非终结符名。
+
+    消左递归和提左因子都要引入新非终结符，命名规则统一在这里：
+    优先课本写法 base + "'"，撞名时退化成 base_1 / base_2 ...
+    （撇号在个别工具链里是特殊字符，所以保留数字后缀的退路。）
+    """
+    candidate = base + "'"
+    if candidate not in taken:
+        return candidate
+    i = 1
+    while f"{base}_{i}" in taken:
+        i += 1
+    return f"{base}_{i}"
 
 
 class GrammarError(ValueError):
