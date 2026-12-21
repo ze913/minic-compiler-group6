@@ -11,12 +11,12 @@ from src.parsegen import ast_nodes as A
 from tests.test_codegen.jit_harness import run_program
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_EXAMPLE_SOURCE = _REPO_ROOT / "docs" / "examples" / "minic_demo.c"
-_EXAMPLE_IR = _REPO_ROOT / "docs" / "examples" / "minic_demo.ir"
+_EXAMPLE_SOURCE = _REPO_ROOT / "examples" / "minic_demo.c"
+_EXAMPLE_IR = _REPO_ROOT / "examples" / "minic_demo.ir"
 
 
 def demo_ast() -> list[dict]:
-    """按 docs/examples/minic_demo.c 构造 B 契约格式的 AST。"""
+    """按 examples/minic_demo.c 构造 B 契约格式的 AST。"""
 
     return [
         A.var_decl("n", None, 1, 5),
