@@ -37,4 +37,26 @@ pip install -r requirements.txt
 pytest -v                 # 运行测试
 ```
 
-（完整编译流水线的运行方式在开发完成后补充）
+### D 的优化和执行（#21–#24）
+
+在仓库根目录运行。默认依次显示 A 的 Token、B 的 AST、C 的原始 IR、D 的 O1 IR 和 JIT 输出。以下示例程序先写出 10，再读取 5 并写出 10。
+
+```sh
+echo 5 | python -m src.cli examples/demo.minic
+```
+
+```sh
+python -m src.cli examples/demo.minic --show-tokens --show-ast
+python -m src.cli examples/demo.minic --emit-ir
+echo 3 | python -m src.cli examples/minic_demo.c --opt 0 --run
+echo 3 | python -m src.cli examples/minic_demo.c --opt 1 --run
+python -m pytest -q tests/test_optimize
+```
+
+后两条编译执行命令都输出 6。只选展示开关时不执行；单独选 --run 时 stdout 只含程序输出。read 从 stdin 读取整数，每条 read 需提供一个有效的 i32。首个源程序错误输出到 stderr，退出码 1。
+
+O0 保留原始 IR；项目的 O1 在独立副本上依次运行 SROA、指令合并、控制流简化和死代码消除。SROA 可把符合条件的局部槽提升到 SSA；scanf 需要的槽可以保留。用 `int x=2*3; write(x);` 查看乘法折叠为常量 6。JIT 只用于本项目产生的可信模块，入口为无参 i32 main。
+
+artifacts/ir.after.ll 保存主演示程序的 O1 IR，artifacts/run.log 保存输入 5 时的纯程序输出。
+
+本次 D 的代码及联调测试使用了 GenAI 辅助，提交课程作业时应据实记录贡献并按课程要求复核实现。
