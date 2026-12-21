@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .grammar import Grammar, Production
+from .grammar import Grammar, Production, fresh_name
 
 
 class LeftRecursionError(ValueError):
@@ -41,21 +41,6 @@ class EliminationRecord:
     new_nonterminal: str      # 新引入的非终结符（如 AddExpr'）
     original: list[Production]  # 改写前 P 的全部产生式
     rewritten: list[Production]  # 改写后 P 和 P' 的全部产生式
-
-
-def _fresh_name(base: str, taken: set[str]) -> str:
-    """生成一个不与已有非终结符冲突的新名字。
-
-    课本习惯写 AddExpr'（带撇）。但撇号在某些工具链里是特殊字符，
-    所以冲突时退化为 AddExpr_1 / AddExpr_2 ...
-    """
-    candidate = base + "'"
-    if candidate not in taken:
-        return candidate
-    i = 1
-    while f"{base}_{i}" in taken:
-        i += 1
-    return f"{base}_{i}"
 
 
 def eliminate_direct_left_recursion(grammar: Grammar) -> tuple[Grammar, list[EliminationRecord]]:
@@ -105,7 +90,7 @@ def eliminate_direct_left_recursion(grammar: Grammar) -> tuple[Grammar, list[Eli
             continue
 
         # ---- 第三步：有左递归 → 按课本公式改写 ----
-        new_nt = _fresh_name(nt, taken)
+        new_nt = fresh_name(nt, taken)
         taken.add(new_nt)
 
         rewritten: list[Production] = []
