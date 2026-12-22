@@ -3,7 +3,12 @@ import argparse
 from pathlib import Path
 import sys
 
-from .codegen import SemanticError, generate_ir
+from .codegen import (
+    DIVIDE_BY_ZERO_EXIT_CODE,
+    DIVIDE_BY_ZERO_MESSAGE,
+    SemanticError,
+    generate_ir,
+)
 from .lexgen import LexError, Lexer
 from .parsegen.grammar import Grammar
 from .parsegen.minic_ast import MINIC_ACTIONS
@@ -76,7 +81,13 @@ def main(argv=None):
     if full or args.run:
         if full or display:
             print("=== 执行结果 ===")
-        return run_jit(module)
+        result = run_jit(module)
+        if result == DIVIDE_BY_ZERO_EXIT_CODE:
+            # 除数是运行时的值，只有在真正执行到该除法时才报错；C 在 IR 中
+            # 返回保留码，CLI 负责把运行时诊断写到 stderr 并返回非零退出码。
+            print(DIVIDE_BY_ZERO_MESSAGE, file=sys.stderr)
+            return 1
+        return result
     return 0
 
 

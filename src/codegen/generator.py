@@ -12,6 +12,8 @@
 
 表达式结果统一为 i32：
     * 算术直接产生 i32（加/减/乘/有符号除）；
+    * 每条除法在 sdiv 前检查除数是否为 0；为零时直接让 main 返回保留
+      状态码（Issue #49），非零才执行 sdiv；
     * Rel 的 ``icmp`` 先得到 i1，再 ``zext`` 为 i32 的 0/1，因此比较结果
       可以初始化变量、赋值或传给 write；
     * if/while 的条件用 ``icmp ne i32 值, 0`` 转成 i1 后交给 ``cbr``。
@@ -25,6 +27,7 @@ from __future__ import annotations
 
 from llvmlite import binding, ir
 
+from .errors import DIVIDE_BY_ZERO_EXIT_CODE
 from .semantic import analyze_program
 from .symbols import SymbolTable
 
@@ -230,8 +233,39 @@ class IRGenerator:
         left = self._emit_expr(node["left"])
         right = self._emit_expr(node["right"])
         # 使用 LLVM 的普通 add/sub/mul 与有符号 sdiv；不附加 nsw/nuw，
-        # 不擅自增加除零分支（契约要求整数运算映射为这些指令）。
+        # 除法还必须先检查除数是否为 0，避免执行未定义的 sdiv（Issue #49）。
+        if op == "/":
+            return self._emit_checked_sdiv(left, right)
         return getattr(self.builder, instruction)(left, right)
+
+    def _emit_checked_sdiv(self, left: ir.Value, right: ir.Value) -> ir.Value:
+        """先判断除数是否为 0，仅非零路径执行 sdiv，除零时让 main 返回错误码。
+
+        控制流如下::
+
+            当前块: %is_zero = icmp eq i32 %right, 0
+                    br i1 %is_zero, label %div.zero.N, label %div.ok.N
+
+            div.zero.N: ret i32 DIVIDE_BY_ZERO_EXIT_CODE   ; 不执行 sdiv
+            div.ok.N:   %quotient = sdiv i32 %left, %right ; 安全路径
+
+        ``right`` 是已经求值完成的 i32，只计算一次，不会重复求值副作用。
+        错误块直接 return 是安全的：mini-C 的全部代码都在 main 内，且错误块
+        无后继；后续表达式/语句都在 ok 块继续生成。D 的 CLI 将保留码转为
+        用户可见的运行时诊断并返回 1（正常程序仍只有 ret i32 0）。
+        """
+
+        is_zero = self.builder.icmp_signed("==", right, self._const(0))
+        ok_block = self._new_block("div.ok")
+        zero_block = self._new_block("div.zero")
+        # 真（除数为零）→ 错误块；假 → 正常计算块。
+        self.builder.cbranch(is_zero, zero_block, ok_block)
+        # 错误块不能执行 sdiv，而是直接结束 main，返回保留状态码。
+        self.builder.position_at_end(zero_block)
+        self.builder.ret(self._const(DIVIDE_BY_ZERO_EXIT_CODE))
+        # 只有非零除数才会到达这里，因此 sdiv 不会因零除数为未定义。
+        self.builder.position_at_end(ok_block)
+        return self.builder.sdiv(left, right)
 
     def _emit_rel(self, node: dict) -> ir.Value:
         op = node["op"]
