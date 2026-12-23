@@ -39,13 +39,15 @@ pytest -v                 # 运行测试
 
 ### 执行
 
-# 主演示 demo.minic：声明/赋值/if/while/read/write 全覆盖，输入 5 输出 10 两行
+#### 主演示 demo.minic：声明/赋值/if/while/read/write 全覆盖，输入 5 输出 10 两行
+```bash
 python -m src.cli examples/demo.minic                 # 全流程；执行到 read 时键盘输入 5 回车
 echo 5 | python -m src.cli examples/demo.minic        # 同上，输入用管道预先喂好（脚本 / CI 用）
 python -m src.cli examples/demo.minic --run           # 只输出程序结果
 python -m src.cli examples/demo.minic --show-tokens --show-ast   # 只看前两阶段
-
-错误用例（examples/errors/：词法 2 例 + 语法 5 例 + 语义 3 例）
+```
+#### 错误用例（examples/errors/：词法 2 例 + 语法 5 例 + 语义 3 例）
+```bash
 python -m src.cli examples/errors/lex_character.minic --run   # 词法错误
 python -m src.cli examples/errors/syntax_comma.minic --run    # 语法错误
 python -m src.cli examples/errors/semantic_scope.minic --run  # 语义错误
